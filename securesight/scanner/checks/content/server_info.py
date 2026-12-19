@@ -1,8 +1,15 @@
-# server_info.py - Server / Generator info leak check
+# server_info.py - Server / technology VERSION disclosure check
+# PRD: report "excessive server and technology version disclosure".
+# A bare "Server: nginx" (no version) is NOT reported.
+import re
+
 try:
     from securesight.scanner.finding_factory import make_finding
 except ImportError:
     from ...finding_factory import make_finding
+
+_VERSION = re.compile(r"\d+(\.\d+)+|/\d+")  # 2.4.41, 8.1, Apache/2
+
 
 def check(pages):
     findings = []
@@ -12,40 +19,34 @@ def check(pages):
         headers = page.headers or {}
         html = page.html or ""
 
-        # Headers ko lower case me kar lo taake Server / server dono mil jaye
         lower_headers = {str(k).lower(): str(v) for k, v in headers.items()}
 
-        server = lower_headers.get("server", "")
-        powered_by = lower_headers.get("x-powered-by", "")
-
-        if server:
-            findings.append(
-                make_finding(
-                    "INFO_SERVER",
-                    url,
-                    f"Server header leak ho raha hai: {server[:200]}",
+        for header, label in (("server", "Server"), ("x-powered-by", "X-Powered-By")):
+            value = lower_headers.get(header, "")
+            if value and _VERSION.search(value):
+                findings.append(
+                    make_finding(
+                        "INFO_SERVER_VERSION",
+                        url,
+                        f"{label} header discloses version information: {value[:200]}",
+                        detail=header,
+                    )
                 )
-            )
 
-        if powered_by:
-            findings.append(
-                make_finding(
-                    "INFO_SERVER",
-                    url,
-                    f"X-Powered-By header leak ho raha hai: {powered_by[:200]}",
-                )
-            )
-
-        # Generator meta tag - WordPress waghera
+        # Generator meta tag (WordPress etc.) - only when a version is exposed
         if "generator" in html.lower():
-            import re
-            m = re.search(r'<meta[^>]+name=["\']generator["\'][^>]+content=["\']([^"\']+)["\']', html, re.IGNORECASE)
-            if m:
+            m = re.search(
+                r'<meta[^>]+name=["\']generator["\'][^>]+content=["\']([^"\']+)["\']',
+                html,
+                re.IGNORECASE,
+            )
+            if m and _VERSION.search(m.group(1)):
                 findings.append(
                     make_finding(
                         "INFO_GENERATOR",
                         url,
-                        f"Generator meta tag leak ho raha hai: {m.group(1)[:200]}",
+                        f"Generator meta tag exposes version information: {m.group(1)[:200]}",
+                        detail="generator",
                     )
                 )
 
