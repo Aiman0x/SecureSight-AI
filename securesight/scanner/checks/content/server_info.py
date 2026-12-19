@@ -1,32 +1,53 @@
-# server_info.py - Server info check, Finding return karta hai
+# server_info.py - Server / technology VERSION disclosure check
+# PRD: report "excessive server and technology version disclosure".
+# A bare "Server: nginx" (no version) is NOT reported.
 import re
-from scanner.finding_factory import make_finding
 
-def _get(obj, name, default=None):
-    if isinstance(obj, dict):
-        return obj.get(name, default)
-    return getattr(obj, name, default)
+try:
+    from securesight.scanner.finding_factory import make_finding
+except ImportError:
+    from ...finding_factory import make_finding
 
-_VER = re.compile(r"\d+\.\d+")
+_VERSION = re.compile(r"\d+(\.\d+)+|/\d+")  # 2.4.41, 8.1, Apache/2
+
 
 def check(pages):
     findings = []
+
     for page in pages:
-        url = _get(page, "final_url", "") or _get(page, "url", "")
-        headers = _get(page, "headers", {}) or {}
-        low = {str(k).lower(): v for k, v in headers.items()}
-        html = _get(page, "html", "") or ""
+        url = page.final_url or page.url or ""
+        headers = page.headers or {}
+        html = page.html or ""
 
-        server = low.get("server", "")
-        if server and _VER.search(str(server)):
-            findings.append(make_finding("INFO_SERVER_VERSION", url, f"Server header: {server}"))
+        lower_headers = {str(k).lower(): str(v) for k, v in headers.items()}
 
-        for k in ["x-powered-by", "x-aspnet-version", "x-generator"]:
-            if k in low:
-                findings.append(make_finding("INFO_POWERED_BY", url, f"{k}: {low[k]}"))
+        for header, label in (("server", "Server"), ("x-powered-by", "X-Powered-By")):
+            value = lower_headers.get(header, "")
+            if value and _VERSION.search(value):
+                findings.append(
+                    make_finding(
+                        "INFO_SERVER_VERSION",
+                        url,
+                        f"{label} header discloses version information: {value[:200]}",
+                        detail=header,
+                    )
+                )
 
-        m = re.search(r'<meta[^>]+name=["\']generator["\'][^>]+content=["\']([^"\']+)["\']', html, re.IGNORECASE)
-        if m:
-            findings.append(make_finding("INFO_GENERATOR", url, f"Meta generator: {m.group(1)}"))
+        # Generator meta tag (WordPress etc.) - only when a version is exposed
+        if "generator" in html.lower():
+            m = re.search(
+                r'<meta[^>]+name=["\']generator["\'][^>]+content=["\']([^"\']+)["\']',
+                html,
+                re.IGNORECASE,
+            )
+            if m and _VERSION.search(m.group(1)):
+                findings.append(
+                    make_finding(
+                        "INFO_GENERATOR",
+                        url,
+                        f"Generator meta tag exposes version information: {m.group(1)[:200]}",
+                        detail="generator",
+                    )
+                )
 
     return findings

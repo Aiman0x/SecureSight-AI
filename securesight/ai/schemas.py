@@ -5,7 +5,7 @@ unknown tool name or an unexpected field fails validation instead of being used.
 """
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -62,9 +62,11 @@ class ExplanationOutput(_Strict):
 
 
 class RemediationOutput(_Strict):
+    # Models sometimes return a list of steps instead of one string; both are accepted and the tool
+    # joins a list into plain text.
     finding_id: str
-    remediation: str
-    config_example: str = ""
+    remediation: Union[str, list[str]]
+    config_example: Union[str, list[str]] = ""
 
 
 class SummaryOutput(_Strict):

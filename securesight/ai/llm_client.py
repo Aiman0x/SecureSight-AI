@@ -5,6 +5,7 @@ Environment variables (see .env.example):
     LLM_API_KEY    API key. If empty, every call raises LLMUnavailable (fallback mode).
     LLM_MODEL      model name (optional, a default is used per provider)
     LLM_BASE_URL   base URL (optional; required for non-OpenAI compatible servers)
+    LLM_TIMEOUT    request timeout in seconds (optional, default 30)
 
 The API key and prompt contents are never logged.
 """
@@ -30,12 +31,12 @@ log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
-TIMEOUT_SECONDS = 30
+DEFAULT_TIMEOUT_SECONDS = 30
 MAX_RETRIES = 2
 TEMPERATURE = 0.2
 BACKOFF_SECONDS = (1.0, 2.0)
 
-DEFAULT_MODELS = {"gemini": "gemini-2.5-flash", "openai": "gpt-4o-mini"}
+DEFAULT_MODELS = {"gemini": "gemini-3.8-flash", "openai": "gpt-4o-mini"}
 DEFAULT_BASE_URLS = {
     "gemini": "https://generativelanguage.googleapis.com",
     "openai": "https://api.openai.com/v1",
@@ -73,6 +74,14 @@ def is_configured() -> bool:
         return False
 
 
+def _timeout() -> float:
+    """Request timeout in seconds. Override with LLM_TIMEOUT (useful on slow networks)."""
+    try:
+        return max(5.0, float(os.getenv("LLM_TIMEOUT") or DEFAULT_TIMEOUT_SECONDS))
+    except ValueError:
+        return float(DEFAULT_TIMEOUT_SECONDS)
+
+
 def _post(url: str, headers: dict, payload: dict) -> dict:
     """POST with retries on transient errors. Raises LLMUnavailable on failure."""
     import requests
@@ -80,7 +89,7 @@ def _post(url: str, headers: dict, payload: dict) -> dict:
     last_error = "unknown error"
     for attempt in range(MAX_RETRIES + 1):
         try:
-            response = requests.post(url, headers=headers, json=payload, timeout=TIMEOUT_SECONDS)
+            response = requests.post(url, headers=headers, json=payload, timeout=_timeout())
         except (requests.Timeout, requests.ConnectionError) as exc:
             last_error = type(exc).__name__
         except requests.RequestException as exc:
@@ -111,7 +120,7 @@ def _call(system: str, user: str, json_mode: bool) -> str:
     if cfg["provider"] == "gemini":
         url = f"{cfg['base_url']}/v1beta/models/{cfg['model']}:generateContent"
         headers = {"x-goog-api-key": cfg["key"], "Content-Type": "application/json"}
-        generation = {"temperature": TEMPERATURE}
+        generation: dict = {}  # newer Gemini models deprecate temperature, so the default is used
         if json_mode:
             generation["responseMimeType"] = "application/json"
         payload = {

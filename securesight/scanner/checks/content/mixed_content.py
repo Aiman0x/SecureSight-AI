@@ -1,4 +1,4 @@
-# mixed_content.py - Mixed Content check, Finding return karta hai
+# mixed_content.py - HTTP content on HTTPS page check
 import re
 
 try:
@@ -6,26 +6,28 @@ try:
 except ImportError:
     from ...finding_factory import make_finding
 
-_ACTIVE_TAGS = {"script", "iframe", "link", "form", "object", "embed"}
-_PASSIVE_TAGS = {"img", "audio", "video", "source", "track"}
-
-PATTERN = re.compile(
-    r'<(script|iframe|img|link|form|audio|video|source|embed|object)[^>]+(?:src|href|action)=["\'](http://[^"\']+)["\']',
-    re.IGNORECASE,
-)
-
 def check(pages):
     findings = []
+    pattern = re.compile(r'(?:src|href)=["\'](http://[^"\']+)["\']', re.IGNORECASE)
+
     for page in pages:
-        url = page.get("final_url") or page.get("url")
-        html = page.get("html") or ""
+        url = page.final_url or page.url or ""
+        html = page.html or ""
         if not html:
             continue
-        for match in PATTERN.finditer(html):
-            tag = match.group(1).lower()
-            src = match.group(2)
-            if tag in _ACTIVE_TAGS:
-                findings.append(make_finding("MIXED_CONTENT_ACTIVE", url, f"Active mixed content: <{tag}> se http:// load ho raha hai: {src[:200]}"))
-            elif tag in _PASSIVE_TAGS:
-                findings.append(make_finding("MIXED_CONTENT_PASSIVE", url, f"Passive mixed content: <{tag}> se http:// load ho raha hai: {src[:200]}"))
+
+        # Sirf HTTPS page pe check karo
+        if not url.startswith("https://"):
+            continue
+
+        for match in pattern.finditer(html):
+            mixed_url = match.group(1)
+            findings.append(
+                make_finding(
+                    "MIXED_CONTENT",
+                    url,
+                    f"HTTPS page pe HTTP content hai: {mixed_url[:200]}",
+                )
+            )
+
     return findings
