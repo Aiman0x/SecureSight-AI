@@ -1,36 +1,27 @@
-from scanner.severity_rules import rate
+# forms.py - Form checks, Finding return karta hai
+from scanner.finding_factory import make_finding
+
+def _get(obj, name, default=None):
+    if isinstance(obj, dict):
+        return obj.get(name, default)
+    return getattr(obj, name, default)
 
 def check(pages):
     findings = []
     for page in pages:
-        url = getattr(page, "final_url", "") or getattr(page, "url", "")
+        url = _get(page, "final_url", "") or _get(page, "url", "")
         is_http_page = url.startswith("http://")
-        for f in getattr(page, "forms", []) or []:
-            if hasattr(f, "action"):
-                action = getattr(f, "action", "") or ""
-                method = (getattr(f, "method", "") or "get").lower()
-                fields = getattr(f, "fields", []) or []
-            else:
-                action = f.get("action", "") or ""
-                method = (f.get("method", "") or "get").lower()
-                fields = f.get("fields", []) or []
-            names = []
-            for fld in fields:
-                if isinstance(fld, dict):
-                    names.append(fld.get("name", "") + " " + fld.get("type", ""))
-                else:
-                    names.append(str(getattr(fld, "name", "")) + " " + str(getattr(fld, "type", "")))
-            joined = " ".join(names).lower()
-            has_pw = "password" in joined
-            has_sensitive = any(x in joined for x in ["email", "tel", "card", "ssn", "phone", "name"])
-            is_http_action = action.startswith("http://")
-            if has_pw and (is_http_action or is_http_page):
-                sev, conf, ver = rate("FORM_PASSWORD_OVER_HTTP", {})
-                findings.append({"check_id": "FORM_PASSWORD_OVER_HTTP", "url": url, "evidence": f"Form with password field, action={action or url}, page={url}", "severity": sev, "confidence": conf, "verification": ver})
-            elif has_sensitive and (is_http_action or is_http_page):
-                sev, conf, ver = rate("FORM_SENSITIVE_OVER_HTTP", {})
-                findings.append({"check_id": "FORM_SENSITIVE_OVER_HTTP", "url": url, "evidence": f"Form with sensitive field ({joined.strip()}), action={action or url}", "severity": sev, "confidence": conf, "verification": ver})
-            if has_pw and method == "get":
-                sev, conf, ver = rate("FORM_PASSWORD_GET", {})
-                findings.append({"check_id": "FORM_PASSWORD_GET", "url": url, "evidence": f"Password field in GET form, action={action or url}", "severity": sev, "confidence": conf, "verification": ver})
+        for f in _get(page, "forms", []) or []:
+            action = _get(f, "action", "") or ""
+            method = (_get(f, "method", "") or "get").lower()
+            fields = _get(f, "fields", []) or []
+            has_password = any("password" in str(x).lower() for x in fields)
+            has_sensitive = has_password or any(
+                x in str(fields).lower() for x in ["card", "ssn", "email", "phone"]
+            )
+
+            if is_http_page and has_sensitive:
+                findings.append(make_finding("FORM_SENSITIVE_OVER_HTTP", url, f"Form http:// pe sensitive data bhej raha hai: action={action}"))
+            elif method == "get" and has_password:
+                findings.append(make_finding("FORM_PASSWORD_GET", url, f"Password form GET method use kar raha hai: action={action}"))
     return findings
