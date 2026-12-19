@@ -25,16 +25,17 @@ def check(pages):
                     "Content-Security-Policy header absent from HTML response."))
             continue
         directives = parse_csp(enforced)
-        sources = directives.get("script-src", directives.get("default-src", []))
         weak_reasons = []
         if "default-src" not in directives and "script-src" not in directives:
             weak_reasons.append("both default-src and script-src are absent")
-        if "*" in sources:
-            weak_reasons.append("wildcard source in effective script policy")
-        if "'unsafe-inline'" in sources:
-            weak_reasons.append("unsafe-inline in effective script policy")
-        if "'unsafe-eval'" in sources:
-            weak_reasons.append("unsafe-eval in effective script policy")
+        for directive in ("default-src", "script-src"):
+            sources = directives.get(directive, [])
+            if "*" in sources:
+                weak_reasons.append(f"wildcard source in {directive}")
+            if "'unsafe-inline'" in sources:
+                weak_reasons.append(f"unsafe-inline in {directive}")
+            if "'unsafe-eval'" in sources:
+                weak_reasons.append(f"unsafe-eval in {directive}")
         if weak_reasons:
             out.append(finding("HDR_CSP_WEAK", page,
                 f"Observed Content-Security-Policy: {enforced}; concerns: {', '.join(weak_reasons)}"))
