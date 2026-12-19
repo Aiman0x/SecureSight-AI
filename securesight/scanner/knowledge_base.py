@@ -165,6 +165,31 @@ _add("SRI_MISSING", "Subresource Integrity Missing", "Content",
     "Compromised third-party file se site pe malicious code chal sakta hai.",
     "External script aur link tags me integrity=\"sha384-...\" aur crossorigin=\"anonymous\" add karo.",
     ["https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"])
+
+_add("INFO_GENERATOR", "Generator Meta Tag Exposes CMS Version", "Information Disclosure",
+    "Page exposes generator / CMS version in meta tag, e.g. WordPress 6.5.",
+    "Version info may help attacker narrow down known issues, but alone does not mean exploit.",
+    "Remove generator meta tag or hide version. WordPress: remove_action('wp_head', 'wp_generator');",
+    ["https://owasp.org/www-project-web-security-testing-guide/"])
+
+_add("INFO_SERVER", "Server Header Disclosed", "Information Disclosure",
+    "Server header discloses server software.",
+    "May reveal stack details.",
+    "Hide server version. nginx: server_tokens off; Apache: ServerTokens Prod",
+    ["https://owasp.org/www-project-web-security-testing-guide/"])
+
+_add("FORM_INSECURE", "Insecure Form", "Forms",
+    "A form with password field uses GET method or is on HTTP page.",
+    "Password may appear in URL, logs and history.",
+    "Change form method to POST and use HTTPS.",
+    ["https://owasp.org/www-community/controls/"])
+
+_add("MIXED_CONTENT", "Mixed Content", "Mixed Content",
+    "An HTTPS page loads content over HTTP.",
+    "Content over HTTP may be modified.",
+    "Change all http:// resource URLs to https://.",
+    ["https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content"])
+
 def get(check_id: str) -> dict:
     return _KB.get(check_id, {
         "title": check_id, "category": "General",
