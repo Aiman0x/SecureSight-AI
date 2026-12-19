@@ -19,21 +19,20 @@ def check(pages):
     out = []
     now = datetime.now(timezone.utc)
     for page in pages:
-        if not valid_page(page):
-            continue
         final = urlsplit(page.final_url)
-        requested = urlsplit(page.url)
-        if final.scheme.lower() == "http":
+
+        # Plain-HTTP check: only for pages that were really fetched.
+        if valid_page(page) and final.scheme.lower() == "http":
             out.append(finding("TLS_NOT_USED", page,
                 f"Final URL uses HTTP: {page.final_url}",
                 {"has_sensitive_forms": any(getattr(form, "has_password", False) for form in page.forms)}))
-        if requested.scheme.lower() == "http" and final.scheme.lower() == "http":
-            out.append(finding("TLS_HTTP_NO_REDIRECT", page,
-                f"Requested URL {page.url} remained on HTTP at {page.final_url}; observed status: {page.status_code}"))
+
         # TLS certificate metadata is meaningful only for an HTTPS final URL.
-        if final.scheme.lower() != "https":
+        # Not gated on valid_page: an invalid certificate makes the fetch fail,
+        # and that page still carries the tls_info we need.
+        if final.scheme.lower() != "https" or not page.tls_info:
             continue
-        info = page.tls_info or {}
+        info = page.tls_info
         kind = info.get("error_kind")
         if kind == "invalid_certificate":
             evidence = f"TLS certificate verification failed: {info.get('error') or 'invalid certificate'}"

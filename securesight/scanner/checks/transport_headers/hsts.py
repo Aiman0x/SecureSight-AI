@@ -9,6 +9,8 @@ def check(pages):
     for page in pages:
         if not valid_page(page) or not is_https(page):
             continue
+        if "text/html" not in (header(page, "content-type") or "").lower():
+            continue
         value = header(page, "strict-transport-security")
         if value is None:
             seen = ", ".join(sorted(page.headers)) or "none"
