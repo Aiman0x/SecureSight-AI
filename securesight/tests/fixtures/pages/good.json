@@ -1,0 +1,90 @@
+[
+  {
+    "url": "https://shop.test/",
+    "final_url": "https://shop.test/",
+    "status_code": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "content-security-policy": "default-src 'self'; script-src 'self'; frame-ancestors 'none'",
+      "x-frame-options": "DENY",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "server": "nginx"
+    },
+    "title": "Home",
+    "html": "<html><head><title>Home</title></head><body><a href='/login'>Login</a></body></html>",
+    "links": [
+      "https://shop.test/login"
+    ],
+    "forms": [],
+    "cookies": [
+      {
+        "name": "sessionid",
+        "value_masked": "ab**********",
+        "secure": true,
+        "httponly": true,
+        "samesite": "Strict",
+        "domain": null,
+        "path": null,
+        "url": "https://shop.test/",
+        "likely_session": true,
+        "expires": null
+      }
+    ],
+    "resource_urls": [
+      "https://shop.test/app.js"
+    ],
+    "technologies": [],
+    "depth": 0,
+    "tls_info": {
+      "verified": true,
+      "error": null,
+      "error_kind": null,
+      "expires": "2030-01-01T00:00:00+00:00",
+      "issuer": "Let's Encrypt",
+      "protocol": "TLSv1.3"
+    },
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  },
+  {
+    "url": "https://shop.test/login",
+    "final_url": "https://shop.test/login",
+    "status_code": 200,
+    "headers": {
+      "content-type": "text/html",
+      "strict-transport-security": "max-age=31536000",
+      "content-security-policy": "default-src 'self'",
+      "x-frame-options": "SAMEORIGIN",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer"
+    },
+    "title": "Login",
+    "html": "<html><body><form method='post' action='/login'><input type='password' name='p'></form></body></html>",
+    "links": [],
+    "forms": [
+      {
+        "page_url": "https://shop.test/login",
+        "action": "https://shop.test/login",
+        "method": "POST",
+        "input_types": [
+          "text",
+          "password"
+        ],
+        "has_password": true,
+        "has_csrf_token": true,
+        "is_external_action": false
+      }
+    ],
+    "cookies": [],
+    "resource_urls": [],
+    "technologies": [],
+    "depth": 1,
+    "tls_info": null,
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  }
+]

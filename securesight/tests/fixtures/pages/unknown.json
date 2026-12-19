@@ -1,0 +1,112 @@
+[
+  {
+    "url": "https://shop.test/down",
+    "final_url": "https://shop.test/down",
+    "status_code": null,
+    "headers": {},
+    "title": null,
+    "html": "",
+    "links": [],
+    "forms": [],
+    "cookies": [],
+    "resource_urls": [],
+    "technologies": [],
+    "depth": 0,
+    "tls_info": null,
+    "error": "Request timed out",
+    "error_kind": "timeout",
+    "limitations": []
+  },
+  {
+    "url": "https://shop.test/old",
+    "final_url": "https://shop.test/old",
+    "status_code": 301,
+    "headers": {
+      "location": "https://shop.test/new"
+    },
+    "title": null,
+    "html": "",
+    "links": [],
+    "forms": [],
+    "cookies": [],
+    "resource_urls": [],
+    "technologies": [],
+    "depth": 0,
+    "tls_info": null,
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  },
+  {
+    "url": "https://shop.test/api",
+    "final_url": "https://shop.test/api",
+    "status_code": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "title": null,
+    "html": "{\"a\":1}",
+    "links": [],
+    "forms": [],
+    "cookies": [],
+    "resource_urls": [],
+    "technologies": [],
+    "depth": 0,
+    "tls_info": null,
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  },
+  {
+    "url": "https://shop.test/missing",
+    "final_url": "https://shop.test/missing",
+    "status_code": 404,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "title": null,
+    "html": "<html>nope</html>",
+    "links": [],
+    "forms": [],
+    "cookies": [],
+    "resource_urls": [],
+    "technologies": [],
+    "depth": 0,
+    "tls_info": null,
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  },
+  {
+    "url": "https://shop.test/tls",
+    "final_url": "https://shop.test/tls",
+    "status_code": 200,
+    "headers": {
+      "content-type": "text/html",
+      "strict-transport-security": "max-age=31536000",
+      "content-security-policy": "default-src 'self'",
+      "x-frame-options": "DENY",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer"
+    },
+    "title": null,
+    "html": "<html></html>",
+    "links": [],
+    "forms": [],
+    "cookies": [],
+    "resource_urls": [],
+    "technologies": [],
+    "depth": 0,
+    "tls_info": {
+      "verified": false,
+      "error": "unable to get local issuer certificate",
+      "error_kind": "unverifiable",
+      "expires": null,
+      "issuer": null,
+      "protocol": null
+    },
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  }
+]

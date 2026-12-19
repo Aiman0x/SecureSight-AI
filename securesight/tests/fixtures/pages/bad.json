@@ -1,0 +1,139 @@
+[
+  {
+    "url": "http://bad.test/",
+    "final_url": "http://bad.test/",
+    "status_code": 200,
+    "headers": {
+      "content-type": "text/html",
+      "server": "Apache/2.4.29 (Ubuntu)",
+      "x-powered-by": "PHP/5.6.40",
+      "x-frame-options": "ALLOW-FROM https://x.com",
+      "x-content-type-options": "sniff"
+    },
+    "title": "Bad Home",
+    "html": "<html><head><meta name='generator' content='WordPress 4.9'></head><body><img src='http://cdn.bad.test/a.png'><script src='http://cdn.bad.test/j.js'></script></body></html>",
+    "links": [
+      "http://bad.test/login"
+    ],
+    "forms": [],
+    "cookies": [
+      {
+        "name": "PHPSESSID",
+        "value_masked": "ab**********",
+        "secure": false,
+        "httponly": false,
+        "samesite": null,
+        "domain": null,
+        "path": null,
+        "url": "http://bad.test/",
+        "likely_session": true,
+        "expires": null
+      },
+      {
+        "name": "_ga",
+        "value_masked": "GA**********",
+        "secure": false,
+        "httponly": false,
+        "samesite": null,
+        "domain": null,
+        "path": null,
+        "url": "http://bad.test/",
+        "likely_session": false,
+        "expires": null
+      }
+    ],
+    "resource_urls": [
+      "http://cdn.bad.test/a.png",
+      "http://cdn.bad.test/j.js"
+    ],
+    "technologies": [
+      "Server: Apache/2.4.29 (Ubuntu)",
+      "X-Powered-By: PHP/5.6.40",
+      "Generator: WordPress 4.9"
+    ],
+    "depth": 0,
+    "tls_info": null,
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  },
+  {
+    "url": "http://bad.test/login",
+    "final_url": "http://bad.test/login",
+    "status_code": 200,
+    "headers": {
+      "content-type": "text/html"
+    },
+    "title": "Login",
+    "html": "<html><body><form method='get' action='/login'><input type='password' name='p'></form></body></html>",
+    "links": [],
+    "forms": [
+      {
+        "page_url": "http://bad.test/login",
+        "action": "http://bad.test/login",
+        "method": "GET",
+        "input_types": [
+          "email",
+          "password"
+        ],
+        "has_password": true,
+        "has_csrf_token": false,
+        "is_external_action": false
+      }
+    ],
+    "cookies": [],
+    "resource_urls": [],
+    "technologies": [],
+    "depth": 1,
+    "tls_info": null,
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  },
+  {
+    "url": "https://secure-bad.test/",
+    "final_url": "https://secure-bad.test/",
+    "status_code": 200,
+    "headers": {
+      "content-type": "text/html",
+      "strict-transport-security": "max-age=300",
+      "content-security-policy": "default-src * 'unsafe-inline'",
+      "referrer-policy": "unsafe-url"
+    },
+    "title": "HTTPS bad",
+    "html": "<html><body><script src='http://cdn.bad.test/j.js'></script><img src='http://cdn.bad.test/a.png'></body></html>",
+    "links": [],
+    "forms": [],
+    "cookies": [
+      {
+        "name": "session",
+        "value_masked": "xy**********",
+        "secure": false,
+        "httponly": false,
+        "samesite": null,
+        "domain": null,
+        "path": null,
+        "url": "https://secure-bad.test/",
+        "likely_session": true,
+        "expires": null
+      }
+    ],
+    "resource_urls": [
+      "http://cdn.bad.test/j.js",
+      "http://cdn.bad.test/a.png"
+    ],
+    "technologies": [],
+    "depth": 0,
+    "tls_info": {
+      "verified": false,
+      "error": "certificate has expired",
+      "error_kind": "invalid_certificate",
+      "expires": "2020-01-01T00:00:00+00:00",
+      "issuer": null,
+      "protocol": null
+    },
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  }
+]
