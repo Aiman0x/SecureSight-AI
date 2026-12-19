@@ -1,55 +1,31 @@
-# mixed_content.py - Mixed Content checks
+# mixed_content.py - Mixed Content check, Finding return karta hai
 import re
 
 try:
-    from severity_rules import rate
+    from securesight.scanner.finding_factory import make_finding
 except ImportError:
-    try:
-        from scanners.severity_rules import rate
-    except ImportError:
-        from scanner.severity_rules import rate
+    from ...finding_factory import make_finding
 
 _ACTIVE_TAGS = {"script", "iframe", "link", "form", "object", "embed"}
+_PASSIVE_TAGS = {"img", "audio", "video", "source", "track"}
 
-def _get(page, key, default=""):
-    if isinstance(page, dict):
-        return page.get(key, default)
-    return getattr(page, key, default)
+PATTERN = re.compile(
+    r'<(script|iframe|img|link|form|audio|video|source|embed|object)[^>]+(?:src|href|action)=["\'](http://[^"\']+)["\']',
+    re.IGNORECASE,
+)
 
 def check(pages):
     findings = []
-    pattern = re.compile(
-        r'''<(\w+)[^>]*(?:src|href|action)\s*=\s*["'](http://[^"'\s]+)["']''',
-        re.IGNORECASE,
-    )
     for page in pages:
-        url = _get(page, "final_url") or _get(page, "url")
-        html = _get(page, "html")
-        if not str(url).lower().startswith("https://"):
-            continue
+        url = page.get("final_url") or page.get("url")
+        html = page.get("html") or ""
         if not html:
             continue
-        seen = set()
-        for match in pattern.finditer(html):
+        for match in PATTERN.finditer(html):
             tag = match.group(1).lower()
-            rurl = match.group(2)
-            if rurl in seen:
-                continue
-            seen.add(rurl)
+            src = match.group(2)
             if tag in _ACTIVE_TAGS:
-                check_id = "MIXED_ACTIVE"
-                evidence = f"Active mixed content: <{tag}> loads {rurl}"
-            else:
-                check_id = "MIXED_PASSIVE"
-                evidence = f"Passive mixed content: <{tag}> loads {rurl}"
-            sev, conf, ver = rate(check_id, {})
-            findings.append({
-                "check_id": check_id,
-                "severity": sev,
-                "confidence": conf,
-                "verification": ver,
-                "url": url,
-                "evidence": evidence,
-                "resource_type": tag,
-            })
+                findings.append(make_finding("MIXED_CONTENT_ACTIVE", url, f"Active mixed content: <{tag}> se http:// load ho raha hai: {src[:200]}"))
+            elif tag in _PASSIVE_TAGS:
+                findings.append(make_finding("MIXED_CONTENT_PASSIVE", url, f"Passive mixed content: <{tag}> se http:// load ho raha hai: {src[:200]}"))
     return findings
