@@ -90,9 +90,9 @@ def build_limitations(pages: list[PageData]) -> list[str]:
            "JavaScript-rendered content was not analyzed"]
     lim += [f"Check problem: {e}" for e in ENGINE_ERRORS]
     return lim
-
 if __name__ == "__main__":
     import json, sys
     pgs = [PageData(**x) for x in json.load(open(sys.argv[1]))]
     for f in run_scan(pgs):
         print(f.severity.value, f.check_id, f.url, "|", f.evidence[:90])
+    print("ERRORS:", ENGINE_ERRORS)
