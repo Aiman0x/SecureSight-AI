@@ -320,3 +320,22 @@ def test_sri_missing_only_for_cross_origin_scripts_without_integrity():
     assert check_ids(scan_pages([bad])) == {"SRI_MISSING"}
     assert scan_pages([ok]) == []
     assert scan_pages([same]) == []
+
+
+def test_sri_ignores_google_fonts_and_same_host():
+    """Google Fonts CSS differs per browser, so SRI cannot be applied: it must not be reported."""
+    page = https_page_with("<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Inter:wght@400'>"
+                           "<script src='https://shop.test/own.js'></script>")
+    assert scan_pages([page]) == []
+
+
+@pytest.mark.parametrize("policy,expected", [
+    ("default-src 'self'", set()),
+    ("default-src 'self'; script-src 'self' 'unsafe-inline'", {"HDR_CSP_WEAK"}),
+    ("script-src * ", {"HDR_CSP_WEAK"}),
+    ("default-src 'self'; style-src 'self' 'unsafe-inline'", set()),   # inline STYLES are a much smaller risk
+])
+def test_meta_csp(policy, expected):
+    page = good_https_page(headers={"content-security-policy": None, "x-frame-options": "DENY"},
+                           html=f"<html><head><meta http-equiv='Content-Security-Policy' content=\"{policy}\"></head></html>")
+    assert check_ids(scan_pages([page])) - {"HDR_CSP_MISSING"} == expected
