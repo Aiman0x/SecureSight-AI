@@ -16,12 +16,12 @@ def _collect(pages):
     try:
         from scanner.checks.transport_headers import run_transport_header_checks
         runners.append(run_transport_header_checks)
-    except ImportError as e:
+    except Exception as e:
         ENGINE_ERRORS.append(f"P2 checks unavailable: {e}")
     try:
         from scanner.checks.content import run_content_checks
         runners.append(run_content_checks)
-    except ImportError as e:
+    except Exception as e:
         ENGINE_ERRORS.append(f"P3 checks unavailable: {e}")
     for fn in runners:
         try:
