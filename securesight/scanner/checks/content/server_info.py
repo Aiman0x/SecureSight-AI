@@ -1,26 +1,32 @@
+# server_info.py - Server info check, Finding return karta hai
 import re
-from scanner.severity_rules import rate
+from scanner.finding_factory import make_finding
+
+def _get(obj, name, default=None):
+    if isinstance(obj, dict):
+        return obj.get(name, default)
+    return getattr(obj, name, default)
 
 _VER = re.compile(r"\d+\.\d+")
 
 def check(pages):
     findings = []
     for page in pages:
-        url = getattr(page, "final_url", "") or getattr(page, "url", "")
-        headers = getattr(page, "headers", {}) or {}
+        url = _get(page, "final_url", "") or _get(page, "url", "")
+        headers = _get(page, "headers", {}) or {}
         low = {str(k).lower(): v for k, v in headers.items()}
+        html = _get(page, "html", "") or ""
+
         server = low.get("server", "")
         if server and _VER.search(str(server)):
-            sev, conf, ver = rate("INFO_SERVER_VERSION", {})
-            findings.append({"check_id": "INFO_SERVER_VERSION", "url": url, "evidence": f"Server header: {server}", "severity": sev, "confidence": conf, "verification": ver})
-        for h in ["x-powered-by", "x-aspnet-version", "x-generator"]:
-            v = low.get(h, "")
-            if v:
-                sev, conf, ver = rate("INFO_POWERED_BY", {})
-                findings.append({"check_id": "INFO_POWERED_BY", "url": url, "evidence": f"{h}: {v}", "severity": sev, "confidence": conf, "verification": ver})
-        html = getattr(page, "html", "") or ""
-        m = re.search(r'<meta[^>]*name=["\']generator["\'][^>]*content=["\']([^"\']+)', html, re.I)
-        if m and _VER.search(m.group(1)):
-            sev, conf, ver = rate("INFO_POWERED_BY", {})
-            findings.append({"check_id": "INFO_POWERED_BY", "url": url, "evidence": f'<meta name="generator" content="{m.group(1)}">', "severity": sev, "confidence": conf, "verification": ver})
+            findings.append(make_finding("INFO_SERVER_VERSION", url, f"Server header: {server}"))
+
+        for k in ["x-powered-by", "x-aspnet-version", "x-generator"]:
+            if k in low:
+                findings.append(make_finding("INFO_POWERED_BY", url, f"{k}: {low[k]}"))
+
+        m = re.search(r'<meta[^>]+name=["\']generator["\'][^>]+content=["\']([^"\']+)["\']', html, re.IGNORECASE)
+        if m:
+            findings.append(make_finding("INFO_GENERATOR", url, f"Meta generator: {m.group(1)}"))
+
     return findings
