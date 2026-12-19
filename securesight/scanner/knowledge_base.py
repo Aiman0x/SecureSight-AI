@@ -87,7 +87,12 @@ _add("HDR_XCTO_MISSING", "X-Content-Type-Options Missing", "Headers",
     "Browser may sniff content type.",
     "Add: X-Content-Type-Options: nosniff",
     ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options"])
-_add("HDR_XCTO_INVALID", "X-Content-Type-Options Invalid", "Headers", "X-Content-Type-Options header has an unexpected value and may not prevent MIME sniffing under certain conditions.", "May increase exposure to MIME-sniffing issues under certain conditions.", "Set header to: X-Content-Type-Options: nosniff", ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options"]),
+
+_add("HDR_XCTO_INVALID", "X-Content-Type-Options Invalid", "Headers",
+    "X-Content-Type-Options header has an unexpected value and may not prevent MIME sniffing under certain conditions.",
+    "May increase exposure to MIME-sniffing issues under certain conditions.",
+    "Set header to: X-Content-Type-Options: nosniff",
+    ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options"])
 
 _add("HDR_REFERRER_MISSING", "Referrer-Policy Missing", "Headers",
     "Referrer-Policy was not observed.",
@@ -117,6 +122,12 @@ _add("COOKIE_NO_SAMESITE", "Cookie Without SameSite", "Cookies",
     "A cookie was set without SameSite attribute.",
     "May increase exposure to cross-site request issues under certain conditions.",
     "Set SameSite=Lax or Strict. SameSite=None requires Secure.",
+    ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies"])
+
+_add("COOKIE_SAMESITE_NONE_INSECURE", "Cookie SameSite=None Without Secure", "Cookies",
+    "A cookie uses SameSite=None but is not marked Secure, so browsers may reject it and it can be sent over HTTP.",
+    "Cross-site cookie may be exposed on insecure connections.",
+    "Set both: SameSite=None; Secure (or use SameSite=Lax if cross-site use is not needed).",
     ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies"])
 
 _add("MIXED_ACTIVE", "Active Mixed Content", "Mixed Content",
@@ -160,10 +171,11 @@ _add("INFO_POWERED_BY", "Technology Header Disclosed", "Information Disclosure",
     "May increase exposure by revealing stack details.",
     "Remove X-Powered-By header. Express: app.disable('x-powered-by')",
     ["https://owasp.org/www-project-web-security-testing-guide/"])
+
 _add("SRI_MISSING", "Subresource Integrity Missing", "Content",
-    "External script ya stylesheet bina integrity attribute ke load ho raha hai. Agar wo CDN hack ho jaye to attacker tumhari site pe apna code chala sakta hai.",
-    "Compromised third-party file se site pe malicious code chal sakta hai.",
-    "External script aur link tags me integrity=\"sha384-...\" aur crossorigin=\"anonymous\" add karo.",
+    "An external script or stylesheet is loaded without an integrity attribute. If the third-party host is compromised, an attacker could change the file and run code on your site.",
+    "A compromised third-party file may run malicious code in visitors' browsers.",
+    'Add integrity="sha384-..." and crossorigin="anonymous" to external <script> and <link rel="stylesheet"> tags.',
     ["https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"])
 
 _add("INFO_GENERATOR", "Generator Meta Tag Exposes CMS Version", "Information Disclosure",
