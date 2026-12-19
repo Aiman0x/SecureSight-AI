@@ -1,53 +1,42 @@
-# server_info.py - Server / technology VERSION disclosure check
-# PRD: report "excessive server and technology version disclosure".
-# A bare "Server: nginx" (no version) is NOT reported.
+"""Server and technology information disclosure. (P3)
+
+  INFO_SERVER_VERSION - Server header with a version number (nginx/1.18.0). 'nginx' alone is fine.
+  INFO_POWERED_BY     - X-Powered-By / X-AspNet-Version / X-Generator style headers
+  INFO_GENERATOR      - <meta name="generator" content="WordPress 6.4">
+A version number alone does not mean the site is exploitable, so these are low / informational.
+"""
 import re
 
-try:
-    from securesight.scanner.finding_factory import make_finding
-except ImportError:
-    from ...finding_factory import make_finding
+from bs4 import BeautifulSoup
 
-_VERSION = re.compile(r"\d+(\.\d+)+|/\d+")  # 2.4.41, 8.1, Apache/2
+from scanner.finding_factory import is_evaluable, is_html, make_finding
+
+_VERSION = re.compile(r"\d+\.\d+")
+_TECH_HEADERS = ("x-powered-by", "x-aspnet-version", "x-aspnetmvc-version", "x-generator")
 
 
 def check(pages):
     findings = []
-
     for page in pages:
-        url = page.final_url or page.url or ""
-        headers = page.headers or {}
-        html = page.html or ""
+        if not is_evaluable(page):
+            continue
+        headers = {str(k).lower(): str(v) for k, v in page.headers.items()}
 
-        lower_headers = {str(k).lower(): str(v) for k, v in headers.items()}
+        server = headers.get("server", "")
+        if server and _VERSION.search(server):
+            findings.append(make_finding("INFO_SERVER_VERSION", page.final_url,
+                                         f"Server header: {server[:200]}", detail=server))
 
-        for header, label in (("server", "Server"), ("x-powered-by", "X-Powered-By")):
-            value = lower_headers.get(header, "")
-            if value and _VERSION.search(value):
-                findings.append(
-                    make_finding(
-                        "INFO_SERVER_VERSION",
-                        url,
-                        f"{label} header discloses version information: {value[:200]}",
-                        detail=header,
-                    )
-                )
+        for name in _TECH_HEADERS:
+            if name in headers:
+                findings.append(make_finding("INFO_POWERED_BY", page.final_url,
+                                             f"{name}: {headers[name][:200]}", detail=name))
 
-        # Generator meta tag (WordPress etc.) - only when a version is exposed
-        if "generator" in html.lower():
-            m = re.search(
-                r'<meta[^>]+name=["\']generator["\'][^>]+content=["\']([^"\']+)["\']',
-                html,
-                re.IGNORECASE,
-            )
-            if m and _VERSION.search(m.group(1)):
-                findings.append(
-                    make_finding(
-                        "INFO_GENERATOR",
-                        url,
-                        f"Generator meta tag exposes version information: {m.group(1)[:200]}",
-                        detail="generator",
-                    )
-                )
-
+        if page.html and is_html(page):
+            meta = BeautifulSoup(page.html, "html.parser").find(
+                "meta", attrs={"name": re.compile(r"^generator$", re.I)})
+            content = (meta.get("content") or "").strip() if meta else ""
+            if content:
+                findings.append(make_finding("INFO_GENERATOR", page.final_url,
+                                             f"Meta generator: {content[:200]}", detail=content))
     return findings
