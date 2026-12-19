@@ -1,12 +1,17 @@
-from scanner.checks.transport_headers import hsts   # add: https, csp, xfo, xcto, referrer
+"""P2 passive transport and security-header check group."""
+from .https import check as check_https
+from .hsts import check as check_hsts
+from .csp import check as check_csp
+from .xfo import check as check_xfo
+from .xcto import check as check_xcto
+from .referrer import check as check_referrer
 
-CHECKS = [hsts.check]                               # add the others here as you finish them
+CHECKS = [check_https, check_hsts, check_csp, check_xfo, check_xcto, check_referrer]
 
 def run_transport_header_checks(pages):
     findings = []
-    for fn in CHECKS:
-        try:
-            findings += fn(pages)
-        except Exception as e:                      # one broken check must not kill the rest
-            print(f"[transport_headers] {fn.__module__} failed: {e}")
+    for check in CHECKS:
+        findings.extend(check(pages))
     return findings
+
+__all__ = ["run_transport_header_checks"]
