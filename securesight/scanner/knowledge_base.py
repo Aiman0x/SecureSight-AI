@@ -160,7 +160,11 @@ _add("INFO_POWERED_BY", "Technology Header Disclosed", "Information Disclosure",
     "May increase exposure by revealing stack details.",
     "Remove X-Powered-By header. Express: app.disable('x-powered-by')",
     ["https://owasp.org/www-project-web-security-testing-guide/"])
-
+_add("SRI_MISSING", "Subresource Integrity Missing", "Content",
+    "External script ya stylesheet bina integrity attribute ke load ho raha hai. Agar wo CDN hack ho jaye to attacker tumhari site pe apna code chala sakta hai.",
+    "Compromised third-party file se site pe malicious code chal sakta hai.",
+    "External script aur link tags me integrity=\"sha384-...\" aur crossorigin=\"anonymous\" add karo.",
+    ["https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity"])
 def get(check_id: str) -> dict:
     return _KB.get(check_id, {
         "title": check_id, "category": "General",
