@@ -256,6 +256,12 @@ def explain_security_issue(ctx: ToolContext, finding_ids: list[str]) -> Explanat
     return out
 
 
+def _as_text(value: Any) -> str:
+    if isinstance(value, list):
+        return "\n".join(str(item) for item in value)
+    return str(value or "")
+
+
 def generate_remediation(ctx: ToolContext, finding_ids: list[str]) -> RemediationOutput:
     ids = _validated_ids(ctx, finding_ids)
     if len(ids) != 1:
@@ -263,12 +269,18 @@ def generate_remediation(ctx: ToolContext, finding_ids: list[str]) -> Remediatio
     out = _ask(
         ctx,
         "Give practical remediation steps and a short secure-configuration example (headers, cookie flags "
-        "or HTTPS redirect only). Never include exploit code or attack steps.",
+        "or HTTPS redirect only). \"remediation\" must be one plain-text string, not a list. Never include "
+        "exploit code or attack steps.",
         ids,
         RemediationOutput,
     )
     if out.finding_id != ids[0]:
         raise GuardrailError("remediation refers to a different finding")
+    out = RemediationOutput(
+        finding_id=out.finding_id,
+        remediation=_as_text(out.remediation),
+        config_example=_as_text(out.config_example),
+    )
     _check(ctx, [out.remediation, out.config_example])
     return out
 
