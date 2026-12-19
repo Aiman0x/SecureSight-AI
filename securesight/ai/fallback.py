@@ -2,7 +2,13 @@
 from __future__ import annotations
 
 from models import Assessment, ScanResult
-from ai.prioritizer import build_context, compute_rating, prioritize, severity_counts
+from ai.prioritizer import (
+    build_context,
+    compute_rating,
+    rank_findings,
+    severity_counts,
+    to_priorities,
+)
 
 FALLBACK_NOTE = "AI analysis unavailable - rule-based assessment shown."
 PASSIVE_NOTE = (
@@ -30,17 +36,19 @@ def template_summary(scan: ScanResult, rating: str, top_title: str | None) -> st
 
 
 def build_fallback_assessment(scan: ScanResult, note: str = FALLBACK_NOTE) -> Assessment:
-    """Deterministic assessment. Never raises for a well-formed ScanResult."""
+    """Deterministic assessment. Never raises for a well-formed ScanResult.
+
+    The shared ``Assessment`` model has no ``note`` field, so the note is the first sentence of
+    ``summary`` and ``mode`` is "fallback".
+    """
     context = build_context(scan)
-    priorities = prioritize(scan.findings, context)
+    ranked = rank_findings(scan.findings, context)
     rating = compute_rating(scan.findings)
-    top_title = priorities[0].title if priorities else None
+    top_title = ranked[0].finding.title if ranked else None
     return Assessment(
         mode="fallback",
         overall_rating=rating,
-        summary=template_summary(scan, rating, top_title),
-        key_points=[f"{p.rank}. {p.title}" for p in priorities[:3]],
-        priorities=priorities,
+        summary=f"{note} {template_summary(scan, rating, top_title)}",
+        priorities=to_priorities(ranked),
         tool_trace=[],
-        note=note,
     )

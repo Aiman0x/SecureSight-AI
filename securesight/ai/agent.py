@@ -5,13 +5,18 @@
 Flow (PRD FR-5):
   1. Build a compact scan summary.
   2. Ask the LLM for an AnalysisPlan (which tools, on which finding ids, why).
-  3. Validate the plan in code (known tools, real finding ids, step cap).
+  3. Validate the plan in code (known tools, real finding ids, step cap); retry once if invalid.
   4. Execute only the validated steps; record every step in ``tool_trace``.
   5. Assemble the final Assessment (mode="ai").
   6. On ANY failure, return the rule-based fallback assessment (mode="fallback").
 
 The LLM can explain and prioritize, but it can never create, change or delete findings:
 the scan result is deep-copied and the ranking and rating are computed by code.
+
+The shared ``Assessment`` model has no fields for themes, explanations or remediation text, so
+that output is stored in ``tool_trace``: each entry is a dict with the keys ``tool``,
+``finding_ids``, ``status`` ("ok", "partial", "failed" or "skipped"), ``detail`` and ``result``
+(the validated output of the tool, as plain data).
 """
 from __future__ import annotations
 
@@ -19,10 +24,10 @@ import json
 import logging
 from typing import Any
 
-from models import Assessment, ScanResult, ToolTraceEntry
+from models import Assessment, Priority, ScanResult
 from ai.fallback import FALLBACK_NOTE, build_fallback_assessment, template_summary
-from ai.prioritizer import compute_rating, finding_action, finding_reason
 from ai.llm_client import LLMError
+from ai.prioritizer import compute_rating, finding_action, finding_reason
 from ai.schemas import MAX_PLAN_STEPS, AnalysisPlan
 from ai.tools import (
     PER_FINDING_TOOLS,
@@ -83,24 +88,15 @@ def analyze(scan: ScanResult, llm: Any = None) -> Assessment:
             return build_fallback_assessment(scan)
         except Exception as inner:  # last resort: the app must still show something
             log.error("Fallback failed (%s)", type(inner).__name__)
-            return Assessment(mode="fallback", overall_rating="Unavailable", note=FALLBACK_NOTE)
+            return Assessment(mode="fallback", overall_rating="Unavailable", summary=FALLBACK_NOTE)
 
 
-def _run_agent(scan: ScanResult, llm: Any) -> Assessment:
-    if not scan.findings:
-        return build_fallback_assessment(
-            scan, note="No findings were reported, so AI analysis was not needed."
-        )
-
-    ctx = make_context(scan, llm)
-
-    # 2. plan
+def _get_plan(llm: Any, ctx: Any) -> AnalysisPlan:
+    """Ask for a plan and validate it. An invalid plan is retried once with the reason."""
     plan_prompt = (
         f"{PLAN_INSTRUCTIONS}\n\n{scan_summary(ctx)}\n\n{findings_block(ctx)}\n\n"
         f"Return JSON matching this schema:\n{json.dumps(AnalysisPlan.model_json_schema())}"
     )
-    # 3. validate in code; an invalid plan is retried once with the reason, then rejected
-    plan = None
     problem = ""
     for attempt in range(2):
         prompt = plan_prompt
@@ -117,17 +113,23 @@ def _run_agent(scan: ScanResult, llm: Any) -> Assessment:
         except ValueError as exc:  # PlanError or schema ValidationError
             problem = f"{type(exc).__name__}: {exc}"
             continue
-        plan = candidate
-        break
-    if plan is None:
-        raise PlanError(f"plan rejected after retry ({problem[:150]})")
+        return candidate
+    raise PlanError(f"plan rejected after retry ({problem[:150]})")
 
-    # 4. execute only validated steps
-    trace: list[ToolTraceEntry] = []
-    themes: list[dict] = []
-    notes: dict[str, dict[str, str]] = {}
+
+def _run_agent(scan: ScanResult, llm: Any) -> Assessment:
+    if not scan.findings:
+        return build_fallback_assessment(
+            scan, note="No findings were reported, so AI analysis was not needed."
+        )
+
+    ctx = make_context(scan, llm)
+    plan = _get_plan(llm, ctx)
+
+    # execute only validated steps
+    trace: list[dict] = []
     priority_text: dict[str, tuple[str, str]] = {}
-    summary_out = None
+    summary_text = ""
     calls = 0
     succeeded = 0
     done: set[tuple[str, tuple[str, ...]]] = set()
@@ -135,14 +137,17 @@ def _run_agent(scan: ScanResult, llm: Any) -> Assessment:
     for step in plan.steps:
         key = (step.tool, tuple(sorted(step.finding_ids)))
         reason = sanitize(step.reason, 200)
+        entry = {"tool": step.tool, "finding_ids": list(step.finding_ids), "status": "ok", "detail": reason,
+                 "result": None}
         if key in done:
-            trace.append(ToolTraceEntry(tool=step.tool, finding_ids=step.finding_ids, status="skipped",
-                                        detail="duplicate step"))
+            entry.update(status="skipped", detail="duplicate step")
+            trace.append(entry)
             continue
         done.add(key)
 
         targets = [[i] for i in step.finding_ids] if step.tool in PER_FINDING_TOOLS else [step.finding_ids]
-        ok = failed = 0
+        results: list[dict] = []
+        failed = 0
         last_error = ""
         for ids in targets:
             if calls >= MAX_TOOL_CALLS:
@@ -156,54 +161,39 @@ def _run_agent(scan: ScanResult, llm: Any) -> Assessment:
                 failed += 1
                 last_error = f"{type(exc).__name__}: {str(exc)[:150]}"
                 continue
-            ok += 1
-            if step.tool == "analyze_security_findings":
-                themes = [t.model_dump() for t in result.themes]
-            elif step.tool == "prioritize_security_risks":
+            results.append(result.model_dump())
+            if step.tool == "prioritize_security_risks":
                 for item in result.items:
                     priority_text[item.finding_id] = (item.reason, item.recommended_action)
-            elif step.tool == "explain_security_issue":
-                notes.setdefault(result.finding_id, {})["explanation"] = result.explanation
-            elif step.tool == "generate_remediation":
-                entry = notes.setdefault(result.finding_id, {})
-                entry["remediation"] = result.remediation
-                if result.config_example:
-                    entry["config_example"] = result.config_example
             elif step.tool == "generate_security_summary":
-                summary_out = result
+                summary_text = result.summary
 
-        succeeded += ok
-        status = "ok" if failed == 0 else ("partial" if ok else "failed")
-        detail = reason if status == "ok" else f"{last_error} | {reason}".strip(" |")
-        trace.append(ToolTraceEntry(tool=step.tool, finding_ids=step.finding_ids, status=status, detail=detail))
+        succeeded += len(results)
+        if results:
+            entry["result"] = results[0] if len(results) == 1 and step.tool not in PER_FINDING_TOOLS else results
+        if failed:
+            entry["status"] = "partial" if results else "failed"
+            entry["detail"] = f"{last_error} | {reason}".strip(" |")
+        trace.append(entry)
 
     if succeeded == 0:
         raise RuntimeError("no tool step succeeded")
 
-    # 5. assemble: ranking and rating are deterministic; the LLM supplies text only
+    # assemble: ranking and rating are deterministic; the LLM supplies text only
     priorities = []
-    for p in ctx.priorities:
-        if p.finding_id in priority_text:
-            reason, action = priority_text[p.finding_id]
-            p = p.model_copy(update={"reason": reason, "recommended_action": action})
-        priorities.append(p)
+    for rank, item in enumerate(ctx.ranked[:10], start=1):
+        fid = item.finding.id
+        reason, action = priority_text.get(fid, (finding_reason(item.finding), finding_action(item.finding)))
+        priorities.append(Priority(rank=rank, finding_id=fid, reason=reason, recommended_action=action))
 
     rating = compute_rating(list(ctx.findings.values()))
-    top_title = priorities[0].title if priorities else None
-    summary = summary_out.summary if summary_out else template_summary(ctx.scan, rating, top_title)
-    key_points = summary_out.key_points if summary_out and summary_out.key_points else [
-        f"{p.rank}. {p.title}" for p in priorities[:3]
-    ]
+    top_title = ctx.ranked[0].finding.title if ctx.ranked else None
     return Assessment(
         mode="ai",
         overall_rating=rating,
-        summary=summary,
-        key_points=key_points,
+        summary=summary_text or template_summary(ctx.scan, rating, top_title),
         priorities=priorities,
         tool_trace=trace,
-        themes=themes,
-        finding_notes=notes,
-        note="",
     )
 
 

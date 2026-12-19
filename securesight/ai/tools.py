@@ -11,8 +11,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable
 
-from models import Finding, Priority, ScanResult
-from ai.prioritizer import build_context, compute_rating, prioritize, severity_counts
+from models import Finding, ScanResult
+from ai.prioritizer import RankedItem, build_context, compute_rating, rank_findings, severity_counts
 from ai.schemas import (
     AnalysisOutput,
     ExplanationOutput,
@@ -118,7 +118,7 @@ class ToolContext:
     scan: ScanResult  # a private deep copy: findings are read-only for the AI layer
     llm: Any  # object with complete_json(system, user, schema)
     findings: dict[str, Finding]
-    priorities: list[Priority]
+    ranked: list[RankedItem]  # deterministic ranking, highest score first
     context: dict[str, Any]
     known_check_ids: set[str]
     corpus: str  # lower-cased finding titles and check ids, used to validate LLM claims
@@ -132,7 +132,7 @@ def make_context(scan: ScanResult, llm: Any) -> ToolContext:
         scan=safe_scan,
         llm=llm,
         findings={f.id: f for f in safe_scan.findings},
-        priorities=prioritize(safe_scan.findings, context),
+        ranked=rank_findings(safe_scan.findings, context),
         context=context,
         known_check_ids={f.check_id for f in safe_scan.findings},
         corpus=corpus,
@@ -220,7 +220,7 @@ def analyze_security_findings(ctx: ToolContext, finding_ids: list[str]) -> Analy
 def prioritize_security_risks(ctx: ToolContext, finding_ids: list[str]) -> PrioritizationOutput:
     """The ranking comes from the deterministic prioritizer. The LLM only writes the text."""
     ids = _validated_ids(ctx, finding_ids)
-    ranked_ids = [p.finding_id for p in ctx.priorities if p.finding_id in ids]
+    ranked_ids = [r.finding.id for r in ctx.ranked if r.finding.id in ids]
     out = _ask(
         ctx,
         "For each finding write a short reason (why it matters for this site, in cautious wording) and a "
