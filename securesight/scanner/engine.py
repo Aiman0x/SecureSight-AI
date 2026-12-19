@@ -24,7 +24,7 @@ def _collect(pages):
     except ImportError as e:
         ENGINE_ERRORS.append(f"P3 checks unavailable: {e}")
     for fn in runners:
-       try:
+        try:
             result = fn(pages)
             if isinstance(result, tuple):
                 found, errs = result
@@ -55,6 +55,9 @@ def run_scan(pages: list[PageData]) -> list[Finding]:
     urls = {p.final_url for p in pages} | {p.url for p in pages}
     good = []
     for f in _collect(pages):
+        if not isinstance(f, Finding):
+            ENGINE_ERRORS.append(f"A check returned {type(f).__name__} instead of Finding (ignored)")
+            continue
         if not _valid(f, urls):
             log.warning("dropped invalid finding %s", f.check_id)
             continue
