@@ -87,6 +87,7 @@ _add("HDR_XCTO_MISSING", "X-Content-Type-Options Missing", "Headers",
     "Browser may sniff content type.",
     "Add: X-Content-Type-Options: nosniff",
     ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options"])
+_add("HDR_XCTO_INVALID", "X-Content-Type-Options Invalid", "Headers", "X-Content-Type-Options header has an unexpected value and may not prevent MIME sniffing under certain conditions.", "May increase exposure to MIME-sniffing issues under certain conditions.", "Set header to: X-Content-Type-Options: nosniff", ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options"]),
 
 _add("HDR_REFERRER_MISSING", "Referrer-Policy Missing", "Headers",
     "Referrer-Policy was not observed.",

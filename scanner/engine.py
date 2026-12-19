@@ -24,7 +24,7 @@ def run_scan(pages):
     content, c_err = run_content_checks(pages)
     all_findings.extend(content)
     errors.extend(c_err)
-    valid_urls = {(getattr(p, "final_url", "") or getattr(p, "url", "")) for p in pages}
+    valid_urls = {((p.get("final_url", "") or p.get("url", "")) if isinstance(p, dict) else (getattr(p, "final_url", "") or getattr(p, "url", ""))) for p in pages}
     cleaned = []
     for f in all_findings:
         if not f.get("evidence"):
@@ -48,7 +48,7 @@ def run_scan(pages):
         if len(f["affected_urls"]) > 1:
             f["evidence"] += f" | also observed on {len(f['affected_urls'])-1} other pages"
     result.sort(key=lambda x: (order.get(str(x["severity"]), 5), str(x["confidence"])))
-    return result
+    return result, errors
 
 def build_limitations(pages):
     return [

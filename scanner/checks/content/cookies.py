@@ -1,39 +1,72 @@
-import re
-from scanner.severity_rules import rate
+# cookies.py - Cookie Security checks
+try:
+    from severity_rules import rate
+except ImportError:
+    try:
+        from scanners.severity_rules import rate
+    except ImportError:
+        from scanner.severity_rules import rate
 
-_SESSION_RE = re.compile(r"(sess|sid|token|auth|jwt|login|session)", re.I)
-_LOW_RE = re.compile(r"(_ga|_gid|lang|theme|pref|consent)", re.I)
+SESSION_PATTERNS = ["sess", "sid", "token", "auth", "jwt", "login"]
+SKIP_PATTERNS = ["_ga", "lang", "theme", "pref"]
+
+def _get(c, key, default=None):
+    if isinstance(c, dict):
+        return c.get(key, default)
+    return getattr(c, key, default)
+
+def _is_session(name):
+    n = (name or "").lower()
+    return any(p in n for p in SESSION_PATTERNS)
+
+def _is_skip(name):
+    n = (name or "").lower()
+    return any(p in n for p in SKIP_PATTERNS)
 
 def check(pages):
     findings = []
     for page in pages:
-        url = getattr(page, "final_url", "") or getattr(page, "url", "")
-        is_https = url.startswith("https://")
-        for c in getattr(page, "cookies", []) or []:
-            if hasattr(c, "name"):
-                name = c.name
-                secure = getattr(c, "secure", False)
-                httponly = getattr(c, "httponly", False)
-                samesite = getattr(c, "samesite", None)
-                likely = bool(getattr(c, "likely_session", False) or _SESSION_RE.search(name))
-            else:
-                name = c.get("name", "")
-                secure = c.get("secure", False)
-                httponly = c.get("httponly", False)
-                samesite = c.get("samesite")
-                likely = bool(_SESSION_RE.search(name))
-            if not name:
-                continue
-            if _LOW_RE.search(name) and not likely:
-                continue
-            ev = f"Set-Cookie: {name}=******; Path=/; (Secure: {'yes' if secure else 'no'}, HttpOnly: {'yes' if httponly else 'no'}, SameSite: {samesite or 'not set'})"
+        url = page.final_url if hasattr(page, "final_url") else page.get("final_url", "")
+        is_https = str(url).startswith("https://")
+        cookies = page.cookies if hasattr(page, "cookies") else page.get("cookies", [])
+        for cookie in cookies or []:
+            name = _get(cookie, "name", "cookie")
+            secure = _get(cookie, "secure", False)
+            httponly = _get(cookie, "httponly", False)
+            samesite = _get(cookie, "samesite", None)
+            likely_session = _is_session(name)
+            # analytics / preference cookies -> skip HttpOnly, lower priority
+            is_skip = _is_skip(name)
+
+            ctx = {"likely_session": likely_session, "is_https": is_https}
+
+            # COOKIE_NO_SECURE - only for HTTPS pages
             if is_https and not secure:
-                sev, conf, ver = rate("COOKIE_NO_SECURE", {"likely_session": likely, "is_https": True})
-                findings.append({"check_id": "COOKIE_NO_SECURE", "url": url, "evidence": ev, "severity": sev, "confidence": conf, "verification": ver})
-            if likely and not httponly:
-                sev, conf, ver = rate("COOKIE_NO_HTTPONLY", {"likely_session": likely})
-                findings.append({"check_id": "COOKIE_NO_HTTPONLY", "url": url, "evidence": ev, "severity": sev, "confidence": conf, "verification": ver})
-            if not samesite:
-                sev, conf, ver = rate("COOKIE_NO_SAMESITE", {"likely_session": likely})
-                findings.append({"check_id": "COOKIE_NO_SAMESITE", "url": url, "evidence": ev, "severity": sev, "confidence": conf, "verification": ver})
+                sev, conf, ver = rate("COOKIE_NO_SECURE", ctx)
+                findings.append({
+                    "check_id": "COOKIE_NO_SECURE",
+                    "severity": sev, "confidence": conf, "verification": ver,
+                    "url": url, "evidence": f"Set-Cookie: {name}=******; Path=/; (Secure: no, HttpOnly: {'yes' if httponly else 'no'}, SameSite: {samesite or 'not set'})",
+                    "cookie_name": name,
+                })
+
+            # COOKIE_NO_HTTPONLY - skip for analytics / preference cookies
+            if not httponly and not is_skip:
+                sev, conf, ver = rate("COOKIE_NO_HTTPONLY", ctx)
+                findings.append({
+                    "check_id": "COOKIE_NO_HTTPONLY",
+                    "severity": sev, "confidence": conf, "verification": ver,
+                    "url": url, "evidence": f"Set-Cookie: {name}=******; Path=/; (Secure: {'yes' if secure else 'no'}, HttpOnly: no, SameSite: {samesite or 'not set'})",
+                    "cookie_name": name,
+                })
+
+            # COOKIE_NO_SAMESITE - skip for analytics / preference cookies
+            if not samesite and not is_skip:
+                sev, conf, ver = rate("COOKIE_NO_SAMESITE", ctx)
+                findings.append({
+                    "check_id": "COOKIE_NO_SAMESITE",
+                    "severity": sev, "confidence": conf, "verification": ver,
+                    "url": url, "evidence": f"Set-Cookie: {name}=******; Path=/; (Secure: {'yes' if secure else 'no'}, HttpOnly: {'yes' if httponly else 'no'}, SameSite: not set)",
+                    "cookie_name": name,
+                })
     return findings
