@@ -27,11 +27,16 @@ BASE = {
     "COOKIE_SAMESITE_NONE_INSECURE": (S.MEDIUM, C.HIGH, CONF),
     "MIXED_ACTIVE":             (S.HIGH,   C.HIGH,   CONF),
     "MIXED_PASSIVE":            (S.LOW,    C.HIGH,   CONF),
+    "MIXED_CONTENT":            (S.MEDIUM, C.HIGH,   CONF),
     "FORM_PASSWORD_OVER_HTTP":  (S.HIGH,   C.HIGH,   CONF),
     "FORM_SENSITIVE_OVER_HTTP": (S.MEDIUM, C.MEDIUM, POT),
     "FORM_PASSWORD_GET":        (S.LOW,    C.HIGH,   CONF),
+    "FORM_INSECURE":            (S.HIGH,   C.HIGH,   CONF),
     "INFO_SERVER_VERSION":      (S.LOW,    C.HIGH,   CONF),
     "INFO_POWERED_BY":          (S.INFO,   C.HIGH,   CONF),
+    "INFO_GENERATOR":           (S.INFO,   C.HIGH,   CONF),
+    "INFO_SERVER":              (S.INFO,   C.HIGH,   CONF),
+    "SRI_MISSING":              (S.MEDIUM, C.HIGH,   CONF),
 }
 
 def rate(check_id: str, context: dict | None = None):
