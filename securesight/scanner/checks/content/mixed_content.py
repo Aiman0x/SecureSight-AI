@@ -17,8 +17,8 @@ PATTERN = re.compile(
 def check(pages):
     findings = []
     for page in pages:
-        url = page.get("final_url") or page.get("url")
-        html = page.get("html") or ""
+       url = page.final_url or page.url or ""
+html = page.html or ""
         if not html:
             continue
         for match in PATTERN.finditer(html):
