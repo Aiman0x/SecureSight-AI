@@ -24,8 +24,14 @@ def _collect(pages):
     except ImportError as e:
         ENGINE_ERRORS.append(f"P3 checks unavailable: {e}")
     for fn in runners:
-        try:
-            findings += fn(pages)
+       try:
+            result = fn(pages)
+            if isinstance(result, tuple):
+                found, errs = result
+                findings += found
+                ENGINE_ERRORS.extend(errs)
+            else:
+                findings += result
         except Exception as e:
             ENGINE_ERRORS.append(f"{fn.__name__} failed: {e}")
             log.exception("check group failed")
