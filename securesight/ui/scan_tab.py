@@ -1,10 +1,14 @@
 from __future__ import annotations
-
+import os
 from urllib.parse import urlparse
 import streamlit as st
 
 from models import ScanConfig
 from ui.mock_data import run_mock_scan
+
+
+def _lab_mode() -> bool:
+    return os.getenv("ALLOW_LOCAL_LAB", "false").strip().lower() in {"1", "true", "yes"}
 
 
 def _validate_url(raw: str) -> tuple[bool, str]:
@@ -15,10 +19,11 @@ def _validate_url(raw: str) -> tuple[bool, str]:
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         return False, "Only HTTP and HTTPS URLs with a valid hostname are allowed."
     host = parsed.hostname or ""
-    if (
+    private = (
         host in ("localhost", "127.0.0.1", "0.0.0.0")
         or host.startswith(("10.", "192.168.", "169.254."))
-    ):
+    )
+    if private and not _lab_mode():
         return False, "Blocked: private, loopback, or link-local targets are out of scope for public scanning."
     return True, ""
 
