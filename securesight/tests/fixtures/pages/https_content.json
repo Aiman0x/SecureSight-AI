@@ -1,0 +1,71 @@
+[
+  {
+    "url": "https://content.test/",
+    "final_url": "https://content.test/",
+    "status_code": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+      "x-frame-options": "DENY",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer"
+    },
+    "title": "Content",
+    "html": "<html><head><title>Content</title></head><body><script src='http://assets.content.test/a.js'></script><img src='http://assets.content.test/a.png'><script src='https://cdn.other.test/x.js'></script><script src='https://cdn.other.test/y.js' integrity='sha384-abc' crossorigin='anonymous'></script><a href='http://elsewhere.test/'>link</a></body></html>",
+    "links": ["https://content.test/clean"],
+    "forms": [],
+    "cookies": [],
+    "resource_urls": [
+      "http://assets.content.test/a.js",
+      "http://assets.content.test/a.png",
+      "https://cdn.other.test/x.js",
+      "https://cdn.other.test/y.js"
+    ],
+    "technologies": [],
+    "depth": 0,
+    "tls_info": {
+      "verified": true,
+      "error": null,
+      "error_kind": null,
+      "expires": "2030-01-01T00:00:00+00:00",
+      "issuer": "Let's Encrypt",
+      "protocol": "TLSv1.3"
+    },
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  },
+  {
+    "url": "https://content.test/clean",
+    "final_url": "https://content.test/clean",
+    "status_code": 200,
+    "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+      "x-frame-options": "DENY",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer"
+    },
+    "title": "Clean",
+    "html": "<html><body><script src='/static/app.js'></script><img src='https://content.test/a.png'></body></html>",
+    "links": [],
+    "forms": [],
+    "cookies": [],
+    "resource_urls": ["https://content.test/static/app.js"],
+    "technologies": [],
+    "depth": 1,
+    "tls_info": {
+      "verified": true,
+      "error": null,
+      "error_kind": null,
+      "expires": "2030-01-01T00:00:00+00:00",
+      "issuer": "Let's Encrypt",
+      "protocol": "TLSv1.3"
+    },
+    "error": null,
+    "error_kind": null,
+    "limitations": []
+  }
+]
