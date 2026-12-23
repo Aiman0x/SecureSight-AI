@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import streamlit as st
+import os
+for _k, _v in st.secrets.items():
+    os.environ.setdefault(_k, str(_v))
 
 from ui.copilot_tab import render_copilot_tab
 from ui.dashboard import render_dashboard
